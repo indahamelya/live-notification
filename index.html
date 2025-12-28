@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>Sistem Notifikasi Realtime</title>
+
+    <style>
+        body {
+            font-family: "Segoe UI", sans-serif;
+            background: #fef3e7;
+            margin: 0;
+            padding: 0;
+        }
+
+        .app {
+            width: 700px;
+            height: 500px;
+            margin: 30px auto;
+            background: #ffffff;
+            border-radius: 10px;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+
+        .header {
+            background: #f97316;
+            color: white;
+            padding: 15px;
+            font-size: 18px;
+            font-weight: bold;
+            border-radius: 10px 10px 0 0;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .messages {
+            flex: 1;
+            padding: 15px;
+            overflow-y: auto;
+            background: #fff7ed;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .msg {
+            max-width: 65%;
+            padding: 10px;
+            margin: 8px 0;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+
+        .self {
+            align-self: flex-end;
+            background: #ffedd5;
+            border-left: 4px solid #f97316;
+        }
+
+        .other {
+            align-self: flex-start;
+            background: #ffffff;
+            border-left: 4px solid #fdba74;
+        }
+
+        .sender {
+            font-size: 12px;
+            font-weight: bold;
+            margin-bottom: 4px;
+            color: #9a3412;
+        }
+
+        .time {
+            font-size: 10px;
+            color: #7c2d12;
+            text-align: right;
+            margin-top: 5px;
+        }
+
+        .input-area {
+            display: flex;
+            border-top: 1px solid #fed7aa;
+            padding: 10px;
+            background: #fff7ed;
+        }
+
+        .input-area input {
+            flex: 1;
+            padding: 10px;
+            border: 1px solid #fdba74;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+
+        .input-area button {
+            margin-left: 10px;
+            padding: 10px 18px;
+            background: #f97316;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        .input-area button:hover {
+            background: #ea580c;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="app">
+    <div class="header">
+        <span>Sistem Notifikasi Realtime</span>
+        <span id="username"></span>
+    </div>
+
+    <div class="messages" id="messages"></div>
+
+    <div class="input-area">
+        <input type="text" id="pesan" placeholder="Ketik notifikasi..." />
+        <button onclick="kirimPesan()">Kirim</button>
+    </div>
+</div>
+
+<script>
+    // 🔴 INI BAGIAN PALING PENTING (DIPERBAIKI)
+    const socket = new WebSocket(
+        location.protocol === "https:"
+            ? "wss://" + location.host
+            : "ws://" + location.host
+    );
+
+    let nama = prompt("Masukkan nama kamu:");
+    if (!nama) nama = "User";
+    document.getElementById("username").innerText = nama;
+
+    function kirimPesan() {
+        const input = document.getElementById("pesan");
+        if (input.value.trim() !== "") {
+
+            const waktu = new Date().toLocaleTimeString([], {
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+
+            socket.send(JSON.stringify({
+                pengirim: nama,
+                pesan: input.value,
+                waktu: waktu
+            }));
+
+            input.value = "";
+        }
+    }
+
+    socket.onmessage = function(event) {
+        const data = JSON.parse(event.data);
+
+        const msg = document.createElement("div");
+        msg.classList.add("msg");
+
+        if (data.pengirim === nama) {
+            msg.classList.add("self");
+        } else {
+            msg.classList.add("other");
+        }
+
+        msg.innerHTML = `
+            <div class="sender">${data.pengirim}</div>
+            <div>${data.pesan}</div>
+            <div class="time">${data.waktu}</div>
+        `;
+
+        const messages = document.getElementById("messages");
+        messages.appendChild(msg);
+        messages.scrollTop = messages.scrollHeight;
+
+        if (Notification.permission === "granted" && data.pengirim !== nama) {
+            new Notification("Notifikasi Baru", {
+                body: data.pengirim + ": " + data.pesan
+            });
+        }
+    };
+
+    if (Notification.permission !== "granted") {
+        Notification.requestPermission();
+    }
+</script>
+
+</body>
+</html>

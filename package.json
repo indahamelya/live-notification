@@ -1,0 +1,12 @@
+{
+  "name": "live-notification",
+  "version": "1.0.0",
+  "description": "Sistem notifikasi realtime berbasis WebSocket",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "ws": "^8.18.3"
+  }
+}
